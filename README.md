@@ -15,9 +15,11 @@
 | File | Description |
 |---|---|
 | `bench_combiners.c` | C benchmark: combiner-only latency on OpenSSL 3.x |
+| `xtm_reference.c` | C reference implementation of XtM for LOC comparison |
 | `github_mining_v2.py` | Python: GitHub-based combiner detection survey |
-| `github_results.csv` | Raw results of the GitHub survey (50 repos, March 2025) |
 | `measure_loc.py` | Python: LOC measurement on HKDF-positive repositories |
+| `github_results.csv` | Raw results of the GitHub survey (50 repos, March 2025) |
+| `loc_results.csv` | LOC measurements for 9 HKDF repositories |
 | `README.md` | This file |
 
 ---
@@ -43,11 +45,36 @@ gcc -O2 -o bench_combiners bench_combiners.c -lssl -lcrypto
 | XtM (simulated) | φ₃ | 12.506 | 79,962 |
 
 All combiners are negligible vs ML-KEM-768 (~50–200 µs).
-The gap HKDF/XtM is real but is **not** the deployment barrier — φ is.
+Performance is **not** the deployment barrier — implementation complexity φ is.
 
 ---
 
-## 2. GitHub Mining Script (`github_mining_v2.py`)
+## 2. XtM Reference Implementation (`xtm_reference.c`)
+
+Reference implementation of XtM (XOR-then-MAC) based on Bindel et al.
+(PQCrypto 2019, Figure 1). Used for cross-combiner LOC comparison.
+
+### Compilation and usage
+
+```bash
+gcc -O2 -o xtm_reference xtm_reference.c -lssl -lcrypto
+./xtm_reference
+```
+
+### LOC comparison (paper Section 9.5)
+
+| Combiner | φ_raw | LOC (combine function) | API call sites |
+|---|---|---|---|
+| HKDF | 9 | ~20 | 1 |
+| XtM | 16 | ~65 | 4 |
+| **Ratio** | **1.78x** | **~3.25x** | **4x** |
+
+The measured LOC ratio (3.25x) confirms φ is a conservative lower bound,
+not an overestimate.
+
+---
+
+## 3. GitHub Mining Script (`github_mining_v2.py`)
 
 ```bash
 pip install requests
@@ -56,29 +83,22 @@ python3 github_mining_v2.py --token YOUR_GITHUB_TOKEN
 
 Get a free token at https://github.com/settings/tokens (no scopes needed).
 
-**Output:** `github_results.json` + `github_results.csv`
-
 **Key finding:** HKDF detected in 11/50 repos (22%, lower bound).
 XtM detected in 0/50 (0%). See paper Section 9.4.
 
 ---
 
-## 3. LOC Measurement Script (`measure_loc.py`)
+## 4. LOC Measurement Script (`measure_loc.py`)
 
-Clones the 9 HKDF-positive repositories and measures integration LOC
-and API call sites to validate the φ_int component of our scoring formula.
+Clones the 9 HKDF-positive repositories and measures integration LOC.
 
 ```bash
 python3 measure_loc.py
 ```
 
-No token needed — reads public repos via git clone.
-
-**Output:** `loc_results.csv` + `loc_results.json`
-
 **Key results (paper Section 9.5):**
 
-| Stat | LOC | API calls |
+| Stat | LOC | API call sites |
 |---|---|---|
 | Median | 461 | 3 |
 | Mean | 629 | 2.8 |
@@ -87,23 +107,14 @@ Consistent with φ_raw = 9 prediction (N_calls=2, N_keys=1, N_ctx=3).
 
 ---
 
-## 4. GitHub Survey Results (`github_results.csv`)
+## 5. Raw Data
 
-50 repositories analyzed (March 2025).
-
-| Column | Description |
-|---|---|
-| `repo` | GitHub repository (owner/name) |
-| `stars` | Star count at time of analysis |
-| `language` | Primary programming language |
-| `HKDF` | 1 if detected, 0 otherwise |
-| `XtM` | 1 if detected, 0 otherwise |
-| `X-Wing` | 1 if detected, 0 otherwise |
-| `Concat_Hash` | 1 if detected, 0 otherwise |
+- `github_results.csv` — 50 repos × 5 combiner detection columns
+- `loc_results.csv` — 9 repos × LOC + API call measurements
 
 ---
 
-## Reproducing Figure 2 (correlation plot)
+## Reproducing Figure 2 (φ vs adoption correlation)
 
 | Construction | φ_raw | Adoption (%) |
 |---|---|---|
@@ -113,6 +124,8 @@ Consistent with φ_raw = 9 prediction (N_calls=2, N_keys=1, N_ctx=3).
 | Dual-PRF / X-Wing | 13 | 0 / 14 |
 | XtM | 16 | 0 |
 | Nested | ≥19 | 0 |
+
+Spearman ρ = −0.77 (n=7, illustrative signal — see paper Section 9.1).
 
 ---
 

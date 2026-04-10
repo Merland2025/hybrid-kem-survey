@@ -1,0 +1,12 @@
+repo,language,stars,phi_pred,phi_level,loc_measured,api_calls_detected
+paulmillr/noble-hashes,TypeScript,847,9,phi1,299,1
+casebeer/python-hkdf,Python,22,9,phi1,93,3
+cryspen/hacl-packages,C,19,9,phi1,22664,2
+dunkelstern/mbedtls-esp8266,C,15,9,phi1,771,3
+Crypt-Guard/CryptGuard,Python,10,9,phi1,1818,3
+cfrg/draft-irtf-cfrg-hybrid-kems,Python,9,9,phi1,0,3
+reshsix/libmaid,C,6,9,phi1,120,1
+Kiooku/Cryptography-Notebook,Rust,5,9,phi1,1053,3
+patrickfav/bkdf,Java,5,9,phi1,331,4
+insanum/hkdf,C,3,9,phi1,461,3
+Prateek-Banerjee/Design-and-Evaluation-of-Key-Chains-for-Symmetric-Key-Management,Python,3,9,phi1,711,4

@@ -14,24 +14,20 @@
 
 | File | Description |
 |---|---|
-| `bench_combiners.c` | C benchmark measuring combiner-only latency on OpenSSL 3.x |
-| `github_mining_v2.py` | Python script for GitHub-based combiner detection survey |
-| `github_results.csv` | Raw results of the GitHub survey (50 repositories, March 2025) |
+| `bench_combiners.c` | C benchmark: combiner-only latency on OpenSSL 3.x |
+| `github_mining_v2.py` | Python: GitHub-based combiner detection survey |
+| `github_results.csv` | Raw results of the GitHub survey (50 repos, March 2025) |
+| `measure_loc.py` | Python: LOC measurement on HKDF-positive repositories |
 | `README.md` | This file |
 
 ---
 
 ## 1. Combiner Benchmark (`bench_combiners.c`)
 
-### Requirements
-
-```bash
-sudo apt install libssl-dev   # Ubuntu/Debian
-```
-
 ### Compilation and usage
 
 ```bash
+sudo apt install libssl-dev
 gcc -O2 -o bench_combiners bench_combiners.c -lssl -lcrypto
 ./bench_combiners
 ```
@@ -58,20 +54,56 @@ pip install requests
 python3 github_mining_v2.py --token YOUR_GITHUB_TOKEN
 ```
 
-Get a token at https://github.com/settings/tokens (no scopes needed).
+Get a free token at https://github.com/settings/tokens (no scopes needed).
 
 **Output:** `github_results.json` + `github_results.csv`
 
+**Key finding:** HKDF detected in 11/50 repos (22%, lower bound).
+XtM detected in 0/50 (0%). See paper Section 9.4.
+
 ---
 
-## 3. GitHub Survey Results (`github_results.csv`)
+## 3. LOC Measurement Script (`measure_loc.py`)
+
+Clones the 9 HKDF-positive repositories and measures integration LOC
+and API call sites to validate the φ_int component of our scoring formula.
+
+```bash
+python3 measure_loc.py
+```
+
+No token needed — reads public repos via git clone.
+
+**Output:** `loc_results.csv` + `loc_results.json`
+
+**Key results (paper Section 9.5):**
+
+| Stat | LOC | API calls |
+|---|---|---|
+| Median | 461 | 3 |
+| Mean | 629 | 2.8 |
+
+Consistent with φ_raw = 9 prediction (N_calls=2, N_keys=1, N_ctx=3).
+
+---
+
+## 4. GitHub Survey Results (`github_results.csv`)
 
 50 repositories analyzed (March 2025).
-HKDF: 11/50 (22%, lower bound). XtM: 0/50 (0%). See paper Section 9.4.
+
+| Column | Description |
+|---|---|
+| `repo` | GitHub repository (owner/name) |
+| `stars` | Star count at time of analysis |
+| `language` | Primary programming language |
+| `HKDF` | 1 if detected, 0 otherwise |
+| `XtM` | 1 if detected, 0 otherwise |
+| `X-Wing` | 1 if detected, 0 otherwise |
+| `Concat_Hash` | 1 if detected, 0 otherwise |
 
 ---
 
-## Reproducing Figure 2
+## Reproducing Figure 2 (correlation plot)
 
 | Construction | φ_raw | Adoption (%) |
 |---|---|---|
@@ -89,12 +121,17 @@ HKDF: 11/50 (22%, lower bound). XtM: 0/50 (0%). See paper Section 9.4.
 ```bibtex
 @misc{bkakria2026hybrid,
   author = {Anis Bkakria and Merland Chrislain Chadrel Bafouetila},
-  title  = {Why Optimal Cryptographic Combiners Do Not Get Deployed},
+  title  = {Why Optimal Cryptographic Combiners Do Not Get Deployed:
+            Security, Complexity, and Adoption of Hybrid {KEM}s},
   year   = {2026},
-  note   = {https://github.com/Merland2025/hybrid-kem-survey}
+  note   = {Supplementary material:
+            https://github.com/Merland2025/hybrid-kem-survey}
 }
 ```
 
+---
+
 ## License
 
-Code: MIT License. Data: CC BY 4.0.
+Code (`.c`, `.py`): MIT License.  
+Data (`.csv`): CC BY 4.0.
